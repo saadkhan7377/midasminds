@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Midas Order — Minds Generator</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#09090e;--bg2:#0d0d14;--bg3:#11111a;
+  --border:#1c1c2e;--border2:#252538;
+  --gold:#c9a84c;--gold2:#f0d080;
+  --text:#e2e8f0;--text2:#94a3b8;--text3:#4b5563;
+  --green:#4ade80;--gbg:#0f2b1e;--gborder:#166534;
+  --red:#f87171;--rbg:#130808;--rborder:#7f1d1d;
+  --amber:#fbbf24;--r:10px;
+}
+body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;display:flex;align-items:flex-start;justify-content:center;padding:32px 16px 64px}
+.wrap{width:100%;max-width:560px}
+
+.header{display:flex;align-items:center;gap:14px;margin-bottom:28px}
+.logo{width:40px;height:40px;background:var(--gold);border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:700;color:#0a0a0f;flex-shrink:0}
+.brand-name{font-size:16px;font-weight:600;color:var(--gold2)}
+.brand-sub{font-size:11px;color:var(--text3);letter-spacing:1.2px;text-transform:uppercase;margin-top:2px}
+
+/* Upload zone */
+.upload-zone{border:2px dashed var(--border2);border-radius:var(--r);background:var(--bg2);cursor:pointer;transition:all 0.2s;position:relative;overflow:hidden}
+.upload-zone:hover{border-color:var(--gold);background:#0f0e08}
+.upload-zone.drag{border-color:var(--gold2);background:#131008}
+.upload-zone.has-img{border:1.5px solid var(--gold);cursor:default}
+.upload-zone input[type=file]{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%;z-index:2}
+.upload-zone.has-img input[type=file]{display:none}
+
+.uz-empty{padding:44px 24px;text-align:center}
+.uz-icon{font-size:48px;margin-bottom:14px}
+.uz-title{font-size:16px;font-weight:600;color:var(--text);margin-bottom:8px}
+.uz-sub{font-size:13px;color:var(--text3);line-height:1.7}
+.uz-badge{display:inline-block;margin-top:14px;padding:6px 16px;background:#1a1408;border:1px solid var(--gold);border-radius:20px;font-size:12px;color:var(--gold);font-weight:500}
+
+.uz-preview{padding:14px;display:none}
+.preview-img{width:100%;max-height:240px;object-fit:contain;border-radius:8px;display:block}
+.preview-ok{font-size:12px;color:var(--green);margin-top:10px;text-align:center}
+
+/* Paste hint */
+.paste-hint{margin-top:10px;background:var(--bg2);border:0.5px solid var(--border);border-radius:8px;padding:11px 14px;font-size:12px;color:var(--text3);text-align:center;line-height:1.6}
+.paste-hint span{color:var(--gold);font-weight:500}
+
+/* Buttons */
+.btn-gold{width:100%;margin-top:14px;padding:14px;background:var(--gold);color:#0a0a0f;border:none;border-radius:8px;font-size:14px;font-weight:600;cursor:pointer;transition:all 0.2s;display:flex;align-items:center;justify-content:center;gap:8px;font-family:'Inter',sans-serif}
+.btn-gold:hover:not(:disabled){background:var(--gold2);transform:translateY(-1px)}
+.btn-gold:disabled{background:var(--border);color:var(--text3);cursor:not-allowed;transform:none}
+.btn-clear{width:100%;margin-top:8px;padding:8px;background:transparent;border:0.5px solid var(--border);color:var(--text3);border-radius:8px;font-size:12px;cursor:pointer;transition:all 0.2s;font-family:'Inter',sans-serif}
+.btn-clear:hover{border-color:var(--rborder);color:var(--red)}
+.btn-reset{width:100%;margin-top:6px;padding:10px;background:transparent;border:0.5px solid var(--border);color:var(--text3);border-radius:8px;font-size:12px;cursor:pointer;transition:all 0.2s;font-family:'Inter',sans-serif}
+.btn-reset:hover{border-color:var(--gold);color:var(--gold)}
+
+/* Error */
+.err{background:var(--rbg);border:0.5px solid var(--rborder);border-radius:8px;padding:12px 14px;color:var(--red);font-size:13px;margin-top:12px;display:none;line-height:1.6}
+
+/* Loading */
+.loading{display:none;text-align:center;padding:56px 24px}
+.spin{width:32px;height:32px;border:2.5px solid var(--border2);border-top-color:var(--gold);border-radius:50%;animation:spin 0.8s linear infinite;margin:0 auto 14px}
+@keyframes spin{to{transform:rotate(360deg)}}
+.loading-txt{font-size:13px;color:var(--gold)}
+.loading-sub{font-size:11px;color:var(--text3);margin-top:6px}
+
+/* Results */
+.results{display:none}
+.card{background:var(--bg2);border:0.5px solid var(--border);border-radius:var(--r);padding:16px;margin-bottom:12px}
+.card-title{font-size:10px;color:var(--gold);letter-spacing:1.5px;text-transform:uppercase;font-weight:600;margin-bottom:10px}
+.card-body{font-size:13px;color:var(--text2);line-height:1.8}
+.post-box{background:var(--bg3);border:0.5px solid var(--border2);border-radius:8px;padding:14px;font-size:14px;color:var(--text);line-height:1.8;white-space:pre-wrap;word-break:break-word;min-height:56px}
+.meta{display:flex;gap:8px;align-items:center;margin-top:10px;flex-wrap:wrap}
+.cbadge{font-size:11px;padding:3px 10px;border-radius:20px;font-weight:500}
+.cok{background:var(--gbg);color:var(--green);border:0.5px solid var(--gborder)}
+.cwarn{background:#2b1a0a;color:#fb923c;border:0.5px solid #92400e}
+.copy-btn{padding:5px 14px;background:transparent;border:0.5px solid var(--border2);color:var(--text2);border-radius:6px;font-size:12px;cursor:pointer;transition:all 0.2s;display:flex;align-items:center;gap:5px;font-family:'Inter',sans-serif}
+.copy-btn:hover{border-color:var(--gold);color:var(--gold)}
+.risk-row{display:flex;gap:12px;align-items:center}
+.risk-bar{flex:1;height:6px;border-radius:3px;background:var(--border);overflow:hidden}
+.risk-fill{height:100%;border-radius:3px;transition:width 0.7s}
+.r-low{background:var(--green)}.r-mid{background:var(--amber)}.r-high{background:var(--red)}
+.risk-num{font-size:13px;font-weight:600;min-width:48px;text-align:right}
+.safe-badge{display:inline-block;font-size:9px;padding:2px 8px;background:var(--gbg);color:var(--green);border:0.5px solid var(--gborder);border-radius:4px;margin-bottom:8px;letter-spacing:1px;text-transform:uppercase}
+.div-line{height:0.5px;background:var(--border);margin:4px 0 10px}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="header">
+    <div class="logo">M</div>
+    <div>
+      <div class="brand-name">Midas Order</div>
+      <div class="brand-sub">Minds Content Generator</div>
+    </div>
+  </div>
+
+  <!-- INPUT -->
+  <div id="inputSection">
+    <div class="upload-zone" id="uploadZone">
+      <input type="file" id="fileInput" accept="image/*">
+      <div class="uz-empty" id="uzEmpty">
+        <div class="uz-icon">📊</div>
+        <div class="uz-title">Chart upload karo</div>
+        <div class="uz-sub">Click karo ya drag &amp; drop karo<br>PNG · JPG · WEBP</div>
+        <div class="uz-badge">📁 &nbsp;Browse files</div>
+      </div>
+      <div class="uz-preview" id="uzPreview">
+        <img id="previewImg" class="preview-img" alt="chart">
+        <div class="preview-ok">✅ Chart loaded — Analyze karo</div>
+      </div>
+    </div>
+
+    <div class="paste-hint" id="pasteHint">
+      Ya TradingView se <span>Ctrl+C</span> karo phir is page pe <span>Ctrl+V</span> dabaao
+    </div>
+
+    <button class="btn-gold" id="analyzeBtn" disabled onclick="runAnalysis()">
+      🧠 &nbsp;Analyze &amp; Generate Post
+    </button>
+    <button class="btn-clear" id="clearBtn" style="display:none" onclick="clearImg()">✕ &nbsp;Clear image</button>
+    <div class="err" id="errBox"></div>
+  </div>
+
+  <!-- LOADING -->
+  <div class="loading" id="loadingDiv">
+    <div class="spin"></div>
+    <div class="loading-txt" id="loadTxt">Reading chart structure...</div>
+    <div class="loading-sub">AI analyzing ICT/SMC patterns...</div>
+  </div>
+
+  <!-- RESULTS -->
+  <div class="results" id="resultsDiv">
+    <div class="card">
+      <div class="card-title">📊 Chart Analysis</div>
+      <div class="card-body" id="rAnalysis"></div>
+    </div>
+    <div class="card">
+      <div class="card-title">✍️ Minds Post</div>
+      <div class="post-box" id="rPost"></div>
+      <div class="meta">
+        <span class="cbadge" id="rPostChar"></span>
+        <button class="copy-btn" onclick="doCopy('rPost',this)">📋 Copy</button>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title">🛡️ Moderation Risk</div>
+      <div class="risk-row">
+        <div class="risk-bar"><div class="risk-fill" id="rFill" style="width:0%"></div></div>
+        <div class="risk-num" id="rRisk">—</div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title">✅ Safe Version</div>
+      <div class="safe-badge">Most compliant</div>
+      <div class="div-line"></div>
+      <div class="post-box" id="rSafe"></div>
+      <div class="meta">
+        <span class="cbadge" id="rSafeChar"></span>
+        <button class="copy-btn" onclick="doCopy('rSafe',this)">📋 Copy</button>
+      </div>
+    </div>
+    <button class="btn-reset" onclick="resetApp()">↩ &nbsp;Analyze another chart</button>
+  </div>
+
+</div>
+<script>
+let b64=null,mime='image/png';
+const msgs=['Reading chart structure...','Identifying liquidity zones...','Detecting BOS & CHOCH...','Drafting Minds post...','Checking compliance...'];
+let li=0,lt=null;
+
+const zone=document.getElementById('uploadZone');
+const fi=document.getElementById('fileInput');
+
+fi.addEventListener('change',e=>{if(e.target.files[0])loadFile(e.target.files[0])});
+
+zone.addEventListener('dragover',e=>{e.preventDefault();zone.classList.add('drag')});
+zone.addEventListener('dragleave',()=>zone.classList.remove('drag'));
+zone.addEventListener('drop',e=>{
+  e.preventDefault();zone.classList.remove('drag');
+  const f=e.dataTransfer.files[0];
+  if(f&&f.type.startsWith('image/'))loadFile(f);
+});
+
+document.addEventListener('paste',e=>{
+  if(document.getElementById('inputSection').style.display==='none')return;
+  const items=e.clipboardData&&e.clipboardData.items;
+  if(!items)return;
+  for(let i=0;i<items.length;i++){
+    if(items[i].type.startsWith('image/')){
+      loadFile(items[i].getAsFile());
+      return;
+    }
+  }
+});
+
+function loadFile(f){
+  mime=f.type||'image/png';
+  const r=new FileReader();
+  r.onload=ev=>{
+    b64=ev.result.split(',')[1];
+    document.getElementById('previewImg').src=ev.result;
+    document.getElementById('uzEmpty').style.display='none';
+    document.getElementById('uzPreview').style.display='block';
+    zone.classList.add('has-img');
+    document.getElementById('analyzeBtn').disabled=false;
+    document.getElementById('clearBtn').style.display='block';
+    document.getElementById('pasteHint').style.display='none';
+    document.getElementById('errBox').style.display='none';
+  };
+  r.readAsDataURL(f);
+}
+
+function clearImg(){
+  b64=null;fi.value='';
+  document.getElementById('previewImg').src='';
+  document.getElementById('uzEmpty').style.display='block';
+  document.getElementById('uzPreview').style.display='none';
+  zone.classList.remove('has-img');
+  document.getElementById('analyzeBtn').disabled=true;
+  document.getElementById('clearBtn').style.display='none';
+  document.getElementById('pasteHint').style.display='block';
+  document.getElementById('errBox').style.display='none';
+}
+
+async function runAnalysis(){
+  if(!b64)return;
+  document.getElementById('inputSection').style.display='none';
+  document.getElementById('loadingDiv').style.display='block';
+  document.getElementById('resultsDiv').style.display='none';
+  li=0;
+  document.getElementById('loadTxt').textContent=msgs[0];
+  lt=setInterval(()=>{li=(li+1)%msgs.length;document.getElementById('loadTxt').textContent=msgs[li];},1600);
+
+  const sys=`You are a professional XAUUSD/Forex ICT & SMC analyst and TradingView Minds content writer.
+Analyze the trading chart image and return structured output.
+STRICT RULES:
+- Never mention profits, TP hit, signal success, win/loss
+- Banned words: amazing setup, boom, sniper entry, perfect entry, target reached, easy trade, guaranteed, moon, rekt, lambo
+- No promotion of Telegram, Discord, YouTube, or any external service
+- Educational observations only
+- Professional neutral tone
+- Each post UNDER 400 characters
+Return ONLY valid JSON, no markdown:
+{"analysis":"3-4 sentence ICT/SMC breakdown covering market structure, BOS/CHOCH, liquidity sweeps, demand/supply zones, S&R, trend direction.","post":"TradingView Minds caption. Educational. Under 400 chars.","risk":10,"safe":"Most conservative version. Under 400 chars."}`;
+
+  try{
+    const res=await fetch('/.netlify/functions/analyze',{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({imageBase64:b64,imageType:mime})
+    });
+    clearInterval(lt);
+    const data=await res.json();
+    if(data.error)throw new Error(data.error);
+
+    document.getElementById('rAnalysis').textContent=data.analysis||'';
+    document.getElementById('rPost').textContent=data.post||'';
+    document.getElementById('rSafe').textContent=data.safe||'';
+    setChar('rPostChar',(data.post||'').length);
+    setChar('rSafeChar',(data.safe||'').length);
+
+    const risk=Math.min(100,Math.max(0,parseInt(data.risk)||0));
+    document.getElementById('rRisk').textContent=risk+' / 100';
+    const fill=document.getElementById('rFill');
+    fill.style.width=risk+'%';
+    fill.className='risk-fill '+(risk<30?'r-low':risk<60?'r-mid':'r-high');
+
+    document.getElementById('loadingDiv').style.display='none';
+    document.getElementById('resultsDiv').style.display='block';
+  }catch(err){
+    clearInterval(lt);
+    document.getElementById('loadingDiv').style.display='none';
+    document.getElementById('inputSection').style.display='block';
+    showErr('Error: '+(err.message||'Please try again.'));
+  }
+}
+
+function setChar(id,len){
+  const el=document.getElementById(id);
+  el.textContent=len+' / 400 chars';
+  el.className='cbadge '+(len<=400?'cok':'cwarn');
+}
+function doCopy(id,btn){
+  navigator.clipboard.writeText(document.getElementById(id).textContent).then(()=>{
+    const o=btn.textContent;btn.textContent='✅ Copied!';btn.style.color='#4ade80';btn.style.borderColor='#166534';
+    setTimeout(()=>{btn.textContent=o;btn.style.color='';btn.style.borderColor='';},2000);
+  });
+}
+function showErr(msg){const el=document.getElementById('errBox');el.textContent=msg;el.style.display='block';}
+function resetApp(){clearImg();document.getElementById('resultsDiv').style.display='none';document.getElementById('inputSection').style.display='block';}
+</script>
+</body>
+</html>
